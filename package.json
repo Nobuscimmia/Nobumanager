@@ -1,0 +1,41 @@
+{
+  "name": "nobumanager",
+  "version": "1.0.0",
+  "description": "Nobumanager — App di produttività con AI integrata",
+  "main": "main.js",
+  "author": "Nobumanager Team",
+  "license": "MIT",
+  "scripts": {
+    "start": "electron .",
+    "build": "electron-builder --win --x64",
+    "build-portable": "electron-builder --win portable --x64"
+  },
+  "build": {
+    "appId": "com.nobumanager.app",
+    "productName": "Nobumanager",
+    "copyright": "Copyright © 2026 Nobumanager",
+    "directories": { "output": "dist" },
+    "win": {
+      "target": [
+        { "target": "nsis", "arch": ["x64"] },
+        { "target": "portable", "arch": ["x64"] }
+      ],
+      "icon": "assets/nobumanager.ico",
+      "requestedExecutionLevel": "asInvoker"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "Nobumanager",
+      "installerIcon": "assets/nobumanager.ico",
+      "deleteAppDataOnUninstall": false
+    },
+    "files": ["main.js","preload.js","src/**","assets/**"]
+  },
+  "devDependencies": {
+    "electron": "^29.0.0",
+    "electron-builder": "^24.0.0"
+  }
+}

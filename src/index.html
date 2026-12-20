@@ -1,0 +1,665 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Nobumanager</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif}
+:root{
+  --bg:#ffffff;--bg2:#f5f5f7;--bg3:#ebebed;
+  --text:#1a1a1a;--text2:#666;--text3:#999;
+  --border:rgba(0,0,0,0.1);--border2:rgba(0,0,0,0.18);
+  --purple:#534AB7;--purple-light:#EEEDFE;--purple-mid:#AFA9EC;
+  --teal:#1D9E75;--teal-light:#E1F5EE;
+  --red:#E24B4A;--red-light:#FCEBEB;
+  --amber:#BA7517;--amber-light:#FAEEDA;
+  --green-light:#EAF3DE;--green:#3B6D11;
+  --radius:8px;--radius-lg:12px
+}
+@media(prefers-color-scheme:dark){
+  :root{
+    --bg:#1c1c1e;--bg2:#2c2c2e;--bg3:#3a3a3c;
+    --text:#f5f5f7;--text2:#aeaeb2;--text3:#636366;
+    --border:rgba(255,255,255,0.1);--border2:rgba(255,255,255,0.18);
+    --purple-light:#2a2560;--teal-light:#0a3d2a;
+    --red-light:#3d1212;--amber-light:#3d2800;--green-light:#1a2e0a
+  }
+}
+html,body{height:100%;overflow:hidden;background:var(--bg3)}
+.app{display:grid;grid-template-columns:58px 1fr;grid-template-rows:44px 1fr;height:100vh}
+.topbar{grid-column:1/-1;background:var(--bg);border-bottom:0.5px solid var(--border);display:flex;align-items:center;padding:0 16px;gap:12px;-webkit-app-region:drag}
+.traffic{display:flex;gap:6px;-webkit-app-region:no-drag}
+.dot{width:12px;height:12px;border-radius:50%;cursor:pointer}
+.dot:hover{filter:brightness(1.2)}
+.app-logo{display:flex;align-items:center;gap:8px;flex:1;justify-content:center}
+.logo-icon{width:22px;height:22px;border-radius:6px;background:var(--purple);display:flex;align-items:center;justify-content:center}
+.logo-n{color:white;font-size:13px;font-weight:700;line-height:1}
+.app-name{font-size:13px;font-weight:600;color:var(--text);letter-spacing:-0.01em}
+.topbar-right{display:flex;align-items:center;gap:8px;-webkit-app-region:no-drag}
+.user-chip{display:flex;align-items:center;gap:6px;background:var(--bg2);border:0.5px solid var(--border);border-radius:20px;padding:3px 10px 3px 4px;font-size:12px;color:var(--text2)}
+.avatar-sm{width:22px;height:22px;border-radius:50%;background:var(--purple-light);display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:600;color:var(--purple)}
+.sidebar{background:var(--bg);border-right:0.5px solid var(--border);display:flex;flex-direction:column;align-items:center;padding:12px 0;gap:3px}
+.nb{width:40px;height:40px;border-radius:var(--radius);display:flex;align-items:center;justify-content:center;cursor:pointer;border:none;background:transparent;color:var(--text3);font-size:18px;transition:background 0.12s,color 0.12s;position:relative;title:attr(title)}
+.nb:hover{background:var(--bg2);color:var(--text2)}
+.nb.active{background:var(--purple-light);color:var(--purple)}
+.nb .bdg{position:absolute;top:5px;right:5px;width:7px;height:7px;border-radius:50%;background:var(--red)}
+.sdiv{width:30px;height:0.5px;background:var(--border);margin:5px 0}
+.main{overflow:hidden;display:flex;flex-direction:column}
+.panel{display:none;flex:1;overflow:hidden}
+.panel.vis{display:flex;flex-direction:column}
+
+/* SHARED */
+.card{background:var(--bg);border:0.5px solid var(--border);border-radius:var(--radius-lg);padding:12px 14px}
+.ch{font-size:10px;font-weight:600;color:var(--text3);text-transform:uppercase;letter-spacing:.07em;margin-bottom:10px}
+.tag{font-size:10px;padding:2px 7px;border-radius:20px;font-weight:600}
+.tag-r{background:var(--red-light);color:var(--red)}
+.tag-a{background:var(--amber-light);color:var(--amber)}
+.tag-p{background:var(--purple-light);color:var(--purple)}
+.tag-g{background:var(--green-light);color:var(--green)}
+.btn-primary{padding:7px 16px;background:var(--purple);color:#fff;border:none;border-radius:var(--radius);font-size:12px;font-weight:600;cursor:pointer;transition:opacity .15s}
+.btn-primary:hover{opacity:.9}
+.btn-primary:disabled{opacity:.5;cursor:default}
+.met-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.met{background:var(--bg2);border-radius:var(--radius);padding:10px 12px}
+.mv{font-size:22px;font-weight:600;color:var(--text)}
+.ml{font-size:11px;color:var(--text2);margin-top:2px}
+.md{font-size:11px;margin-top:4px}
+.up-c{color:var(--teal)}.dn-c{color:var(--red)}
+
+/* HOME */
+.home-grid{display:grid;grid-template-columns:1fr 220px;grid-template-rows:auto 1fr auto;gap:10px;padding:14px;height:100%;overflow:hidden}
+.greet h2{font-size:18px;font-weight:600;color:var(--text)}
+.greet p{font-size:12px;color:var(--text2);margin-top:3px}
+.lcol{display:flex;flex-direction:column;gap:9px;overflow:hidden;min-height:0}
+.rcol{display:flex;flex-direction:column;gap:9px;overflow:hidden;min-height:0}
+.trow{display:flex;align-items:center;gap:9px;padding:5px 0;border-bottom:0.5px solid var(--border)}
+.trow:last-child{border-bottom:none}
+.cb{width:15px;height:15px;border-radius:4px;border:0.5px solid var(--border2);display:flex;align-items:center;justify-content:center;flex-shrink:0;cursor:pointer;font-size:10px;font-weight:700;transition:all .15s;color:transparent}
+.cb.done{background:var(--teal-light);border-color:var(--teal);color:var(--teal)}
+.tt{font-size:12px;color:var(--text);flex:1}
+.tt.done{color:var(--text3);text-decoration:line-through}
+
+/* FOCUS CARD */
+.foc{background:var(--purple-light);border:0.5px solid var(--purple-mid);border-radius:var(--radius-lg);padding:14px}
+.ft{font-size:10px;font-weight:600;color:var(--purple);text-transform:uppercase;letter-spacing:.06em}
+.ftimer{font-size:36px;font-weight:600;color:var(--purple);font-variant-numeric:tabular-nums;margin:5px 0}
+.fsub{font-size:11px;color:var(--purple-mid)}
+.fbtns{display:flex;gap:7px;margin-top:10px}
+.fbtn{flex:1;padding:6px;border-radius:var(--radius);border:0.5px solid var(--purple-mid);background:transparent;color:var(--purple);font-size:12px;font-weight:600;cursor:pointer;transition:opacity .15s}
+.fbtn:hover{opacity:.8}
+.fbtn.fp{background:var(--purple);color:#fff;border-color:transparent}
+
+/* AI */
+.ai-wrap{display:flex;flex-direction:column;height:100%;padding:14px;gap:10px}
+.ai-msgs{flex:1;display:flex;flex-direction:column;gap:9px;overflow-y:auto;min-height:0}
+.ai-msgs::-webkit-scrollbar{width:4px}
+.ai-msgs::-webkit-scrollbar-thumb{background:var(--border2);border-radius:2px}
+.msg{max-width:80%}
+.msg.u{align-self:flex-end}
+.msg.a{align-self:flex-start}
+.bubble{padding:10px 14px;border-radius:var(--radius-lg);font-size:13px;line-height:1.55}
+.msg.u .bubble{background:var(--purple);color:#fff;border-bottom-right-radius:4px}
+.msg.a .bubble{background:var(--bg);border:0.5px solid var(--border);color:var(--text);border-bottom-left-radius:4px}
+.mtime{font-size:10px;color:var(--text3);margin-top:3px}
+.msg.u .mtime{text-align:right}
+.typing{display:flex;align-items:center;gap:4px;padding:10px 14px;background:var(--bg);border:0.5px solid var(--border);border-radius:var(--radius-lg);border-bottom-left-radius:4px;width:fit-content}
+.typing span{width:6px;height:6px;border-radius:50%;background:var(--text3);animation:bounce 1s infinite}
+.typing span:nth-child(2){animation-delay:.15s}
+.typing span:nth-child(3){animation-delay:.3s}
+@keyframes bounce{0%,60%,100%{transform:translateY(0)}30%{transform:translateY(-5px)}}
+.ai-bar{display:flex;gap:8px}
+.ai-bar input{flex:1;padding:8px 12px;border:0.5px solid var(--border2);border-radius:var(--radius);background:var(--bg);color:var(--text);font-size:13px;outline:none}
+.ai-bar input:focus{border-color:var(--purple)}
+.ai-ctx{display:flex;gap:7px;flex-wrap:wrap}
+.ctx-btn{font-size:11px;padding:5px 11px;border-radius:20px;border:0.5px solid var(--border2);background:var(--bg2);color:var(--text2);cursor:pointer;transition:background .12s}
+.ctx-btn:hover{background:var(--bg3)}
+
+/* TASKS */
+.tasks-wrap{padding:14px;height:100%;overflow-y:auto;display:flex;flex-direction:column;gap:10px}
+.tasks-wrap::-webkit-scrollbar{width:4px}
+.tasks-wrap::-webkit-scrollbar-thumb{background:var(--border2);border-radius:2px}
+.add-row{display:flex;gap:7px}
+.add-row input{flex:1;padding:7px 12px;border:0.5px solid var(--border2);border-radius:var(--radius);background:var(--bg);color:var(--text);font-size:12px;outline:none}
+.add-row input:focus{border-color:var(--purple)}
+.add-row select{padding:7px 10px;border:0.5px solid var(--border2);border-radius:var(--radius);background:var(--bg);color:var(--text);font-size:12px;outline:none}
+.task-item{background:var(--bg);border:0.5px solid var(--border);border-radius:var(--radius-lg);padding:10px 13px;display:flex;align-items:center;gap:10px;transition:border-color .15s}
+.task-item:hover{border-color:var(--border2)}
+.task-del{background:transparent;border:none;color:var(--text3);cursor:pointer;font-size:16px;padding:2px 4px;line-height:1}
+.task-del:hover{color:var(--red)}
+
+/* STATS */
+.stats-wrap{padding:14px;height:100%;overflow-y:auto;display:flex;flex-direction:column;gap:12px}
+.stats-wrap::-webkit-scrollbar{width:4px}
+.stats-wrap::-webkit-scrollbar-thumb{background:var(--border2);border-radius:2px}
+.chart-box{background:var(--bg);border:0.5px solid var(--border);border-radius:var(--radius-lg);padding:14px}
+
+/* ACTIVITY */
+.act-row{display:flex;align-items:flex-start;gap:8px;padding:4px 0;border-bottom:0.5px solid var(--border)}
+.act-row:last-child{border-bottom:none}
+.act-dot{width:6px;height:6px;border-radius:50%;background:var(--purple);margin-top:5px;flex-shrink:0}
+.act-text{font-size:11px;color:var(--text);flex:1}
+.act-time{font-size:10px;color:var(--text3)}
+
+/* SETTINGS */
+.settings-wrap{padding:14px;display:flex;flex-direction:column;gap:10px;overflow-y:auto;height:100%}
+.settings-wrap input,.settings-wrap select{padding:6px 10px;border:0.5px solid var(--border2);border-radius:var(--radius);background:var(--bg);color:var(--text);font-size:12px;outline:none;width:130px}
+.settings-wrap input:focus,.settings-wrap select:focus{border-color:var(--purple)}
+.set-row{display:flex;align-items:center;justify-content:space-between}
+.set-label{font-size:13px;color:var(--text)}
+.set-sub{font-size:11px;color:var(--text3);margin-top:2px}
+.danger-btn{padding:7px 14px;background:var(--red-light);color:var(--red);border:0.5px solid var(--red);border-radius:var(--radius);font-size:12px;font-weight:600;cursor:pointer}
+.danger-btn:hover{opacity:.8}
+.save-status{font-size:11px;color:var(--teal);min-width:60px;text-align:right}
+
+/* Quick add bar */
+.quick-bar{grid-column:1/-1;display:flex;gap:8px}
+.quick-bar input{flex:1;padding:8px 12px;border:0.5px solid var(--border2);border-radius:var(--radius);background:var(--bg);color:var(--text);font-size:12px;outline:none}
+.quick-bar input:focus{border-color:var(--purple)}
+</style>
+</head>
+<body>
+<div class="app">
+<div class="topbar">
+  <div class="traffic">
+    <div class="dot" style="background:#FF5F57" onclick="if(window.electronAPI)window.electronAPI.close()"></div>
+    <div class="dot" style="background:#FEBC2E" onclick="if(window.electronAPI)window.electronAPI.minimize()"></div>
+    <div class="dot" style="background:#28C840" onclick="if(window.electronAPI)window.electronAPI.maximize()"></div>
+  </div>
+  <div class="app-logo">
+    <div class="logo-icon"><span class="logo-n">N</span></div>
+    <span class="app-name">Nobumanager</span>
+  </div>
+  <div class="topbar-right">
+    <span class="save-status" id="save-status"></span>
+    <div class="user-chip"><div class="avatar-sm" id="top-avatar">M</div><span id="top-name">Marco</span></div>
+  </div>
+</div>
+
+<div class="sidebar">
+  <button class="nb active" data-p="home" title="Home">⊞</button>
+  <button class="nb" data-p="ai" title="AI Assistant">✦</button>
+  <button class="nb" data-p="tasks" title="Task">☐</button>
+  <button class="nb" data-p="stats" title="Statistiche">◻</button>
+  <div class="sdiv"></div>
+  <button class="nb" data-p="settings" title="Impostazioni">⚙</button>
+</div>
+
+<div class="main">
+
+<!-- HOME -->
+<div class="panel vis" id="p-home">
+  <div class="home-grid">
+    <div class="greet">
+      <h2 id="home-greet">Buongiorno 🌤</h2>
+      <p id="home-sub">Caricamento...</p>
+    </div>
+    <div class="lcol">
+      <div class="card">
+        <div class="ch">Questa settimana</div>
+        <div class="met-grid">
+          <div class="met"><div class="mv" id="m-done">0</div><div class="ml">Completate</div><div class="md up-c" id="m-done-d">↑ questa sett.</div></div>
+          <div class="met"><div class="mv" id="m-focus">0h</div><div class="ml">Focus totale</div><div class="md up-c" id="m-focus-d">↑ sessioni</div></div>
+          <div class="met"><div class="mv" id="m-pend">0</div><div class="ml">In sospeso</div><div class="md dn-c" id="m-pend-d">da fare</div></div>
+        </div>
+      </div>
+      <div class="card" style="flex:1;overflow:hidden;min-height:0">
+        <div class="ch">Task urgenti</div>
+        <div id="home-tasks"></div>
+      </div>
+    </div>
+    <div class="rcol">
+      <div class="foc">
+        <div class="ft">● Sessione focus</div>
+        <div class="ftimer" id="ftimer">25:00</div>
+        <div class="fsub" id="ftask-name">Pronto per iniziare</div>
+        <div class="fbtns">
+          <button class="fbtn fp" id="fbtn-start" onclick="toggleTimer()">Avvia</button>
+          <button class="fbtn" onclick="resetTimer()">Reset</button>
+        </div>
+      </div>
+      <div class="card" style="flex:1;overflow:hidden;min-height:0">
+        <div class="ch">Attività recente</div>
+        <div id="activity-log"></div>
+      </div>
+    </div>
+    <div class="quick-bar">
+      <input type="text" id="quick-task" placeholder="Aggiungi task rapido... (Invio per salvare)" onkeydown="if(event.key==='Enter')quickAdd()"/>
+      <button class="btn-primary" onclick="quickAdd()">+ Aggiungi</button>
+    </div>
+  </div>
+</div>
+
+<!-- AI -->
+<div class="panel" id="p-ai">
+  <div class="ai-wrap">
+    <div class="ai-msgs" id="ai-msgs">
+      <div class="msg a">
+        <div class="bubble">Ciao! Sono il tuo assistente AI integrato in Nobumanager. Conosco le tue task, le sessioni focus e le statistiche. Come posso aiutarti?</div>
+        <div class="mtime">ora</div>
+      </div>
+    </div>
+    <div class="ai-ctx">
+      <button class="ctx-btn" onclick="askCtx('Analizza la mia produttività e dimmi come migliorare')">Analizza produttività ↗</button>
+      <button class="ctx-btn" onclick="askCtx('Cosa devo fare oggi? Prioritizza i miei task')">Piano giornata ↗</button>
+      <button class="ctx-btn" onclick="askCtx('Suggerisci tecniche per migliorare il focus e la concentrazione')">Consigli focus ↗</button>
+      <button class="ctx-btn" onclick="askCtx('Fai un riepilogo della mia settimana lavorativa')">Riepilogo settimana ↗</button>
+    </div>
+    <div class="ai-bar">
+      <input type="text" id="ai-in" placeholder="Chiedimi qualcosa sui tuoi dati..." onkeydown="if(event.key==='Enter'&&!isLoading)sendAI()"/>
+      <button class="btn-primary" id="ai-send-btn" onclick="sendAI()">Invia</button>
+    </div>
+  </div>
+</div>
+
+<!-- TASKS -->
+<div class="panel" id="p-tasks">
+  <div class="tasks-wrap">
+    <div class="add-row">
+      <input type="text" id="new-task-in" placeholder="Nuovo task..." onkeydown="if(event.key==='Enter')addTask()"/>
+      <select id="new-task-pri">
+        <option value="urgente">🔴 Urgente</option>
+        <option value="oggi" selected>🟡 Oggi</option>
+        <option value="domani">🔵 Domani</option>
+      </select>
+      <button class="btn-primary" onclick="addTask()">+ Aggiungi</button>
+    </div>
+    <div id="task-list"></div>
+  </div>
+</div>
+
+<!-- STATS -->
+<div class="panel" id="p-stats">
+  <div class="stats-wrap">
+    <div class="met-grid">
+      <div class="met"><div class="mv" id="s-total">0</div><div class="ml">Task totali</div></div>
+      <div class="met"><div class="mv" id="s-done">0</div><div class="ml">Completate</div></div>
+      <div class="met"><div class="mv" id="s-focus">0h</div><div class="ml">Ore focus</div></div>
+    </div>
+    <div class="chart-box">
+      <div class="ch">Distribuzione task per priorità</div>
+      <div id="leg-pri" style="display:flex;gap:14px;margin-bottom:10px;font-size:11px;color:var(--text2)"></div>
+      <div style="position:relative;height:180px">
+        <canvas id="chart-pri" role="img" aria-label="Distribuzione task per priorità">Task per priorità.</canvas>
+      </div>
+    </div>
+    <div class="chart-box">
+      <div class="ch">Minuti focus per giorno</div>
+      <div style="position:relative;height:180px">
+        <canvas id="chart-focus" role="img" aria-label="Sessioni focus per giorno della settimana">Focus per giorno.</canvas>
+      </div>
+    </div>
+    <div class="chart-box">
+      <div class="ch">Completamento task (settimana)</div>
+      <div style="position:relative;height:160px">
+        <canvas id="chart-week" role="img" aria-label="Task completate per giorno">Task settimanali.</canvas>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- SETTINGS -->
+<div class="panel" id="p-settings">
+  <div class="settings-wrap">
+    <div class="ch" style="font-size:12px;color:var(--text2)">Profilo</div>
+    <div class="card" style="display:flex;gap:14px;align-items:center">
+      <div style="width:48px;height:48px;border-radius:50%;background:var(--purple-light);display:flex;align-items:center;justify-content:center;font-size:18px;font-weight:700;color:var(--purple)" id="set-avatar-big">M</div>
+      <div>
+        <div style="font-size:14px;font-weight:600;color:var(--text)" id="set-name-display">Marco Rossi</div>
+        <div style="font-size:11px;color:var(--text3)">Nobumanager Pro · Dati locali sincronizzati</div>
+      </div>
+    </div>
+    <div class="ch" style="font-size:12px;color:var(--text2)">Preferenze</div>
+    <div class="card" style="display:flex;flex-direction:column;gap:12px">
+      <div class="set-row">
+        <div><div class="set-label">Nome utente</div><div class="set-sub">Visualizzato nell'app</div></div>
+        <input type="text" id="set-name" placeholder="Il tuo nome" onchange="saveSetting('name',this.value)"/>
+      </div>
+      <div class="set-row">
+        <div><div class="set-label">Durata Pomodoro</div><div class="set-sub">Minuti per sessione focus</div></div>
+        <select id="pomo-dur" onchange="saveSetting('pomo',this.value)">
+          <option value="15">15 min</option>
+          <option value="25">25 min</option>
+          <option value="45">45 min</option>
+          <option value="60">60 min</option>
+        </select>
+      </div>
+    </div>
+    <div class="ch" style="font-size:12px;color:var(--text2)">Dati</div>
+    <div class="card">
+      <div class="set-row">
+        <div><div class="set-label" style="color:var(--red)">Cancella tutti i dati</div><div class="set-sub">Ripristina l'app allo stato iniziale</div></div>
+        <button class="danger-btn" onclick="clearData()">🗑 Cancella</button>
+      </div>
+    </div>
+    <div style="font-size:11px;color:var(--text3);text-align:center;padding-top:8px">Nobumanager v1.0.0 · Powered by Claude AI</div>
+  </div>
+</div>
+
+</div>
+</div>
+
+<script>
+const KEY='nobumanager_v1';
+let isLoading=false;
+let timerRunning=false;
+let timerSec=25*60;
+let timerInterval=null;
+let chartPri=null,chartFocus=null,chartWeek=null;
+
+function load(){try{const d=localStorage.getItem(KEY);return d?JSON.parse(d):null}catch(e){return null}}
+function save(d){
+  try{localStorage.setItem(KEY,JSON.stringify(d));setSS('● Salvato')}catch(e){}
+  setTimeout(()=>setSS(''),2000);
+}
+function setSS(t){const el=document.getElementById('save-status');if(el)el.textContent=t}
+
+function defaultData(){
+  return{
+    tasks:[
+      {id:1,text:'Revisione mockup UI',done:true,pri:'oggi',created:Date.now()-86400000},
+      {id:2,text:'Presentazione cliente Q2',done:false,pri:'urgente',created:Date.now()},
+      {id:3,text:'Analisi dati campagna',done:false,pri:'oggi',created:Date.now()},
+      {id:4,text:'Sync team sviluppo',done:false,pri:'oggi',created:Date.now()},
+      {id:5,text:'Aggiornare documentazione API',done:false,pri:'domani',created:Date.now()},
+    ],
+    focus:[
+      {day:'Lun',min:45},{day:'Mar',min:90},{day:'Mer',min:30},
+      {day:'Gio',min:120},{day:'Ven',min:60},{day:'Sab',min:0},{day:'Dom',min:15}
+    ],
+    weekDone:[2,3,1,4,2,0,0],
+    totalFocusMin:360,
+    activity:[
+      {text:'Task "Revisione mockup UI" completata',time:'2 ore fa'},
+      {text:'Sessione focus 45 min',time:'3 ore fa'},
+      {text:'App avviata',time:'oggi'},
+    ],
+    settings:{pomo:25,name:'Marco'},
+    nextId:6
+  };
+}
+
+let DB=load()||defaultData();
+
+function getTime(){const n=new Date();return n.getHours().toString().padStart(2,'0')+':'+n.getMinutes().toString().padStart(2,'0')}
+
+function renderHome(){
+  const done=DB.tasks.filter(t=>t.done).length;
+  const pend=DB.tasks.filter(t=>!t.done).length;
+  const focH=(Math.round(DB.totalFocusMin/60*10)/10);
+  document.getElementById('m-done').textContent=done;
+  document.getElementById('m-focus').textContent=focH+'h';
+  document.getElementById('m-pend').textContent=pend;
+  const h=new Date().getHours();
+  const nm=DB.settings.name||'Marco';
+  const grs=h<5?'Buonanotte':h<12?'Buongiorno':h<18?'Buon pomeriggio':'Buona sera';
+  const emo=h<5?'🌙':h<12?'☀️':h<18?'⚡':'🌙';
+  document.getElementById('home-greet').textContent=grs+' '+emo+', '+nm;
+  document.getElementById('home-sub').textContent=pend+' task da completare · '+done+' completate questa settimana';
+  const topN=document.getElementById('top-name');
+  const topA=document.getElementById('top-avatar');
+  if(topN)topN.textContent=nm;
+  if(topA)topA.textContent=nm.charAt(0).toUpperCase();
+  const ht=document.getElementById('home-tasks');
+  ht.innerHTML='';
+  const urgent=DB.tasks.filter(t=>!t.done&&(t.pri==='urgente'||t.pri==='oggi')).slice(0,5);
+  if(urgent.length===0){ht.innerHTML='<div style="font-size:12px;color:var(--text3);padding:8px 0">Nessun task urgente 🎉</div>';return;}
+  urgent.forEach(t=>{
+    const row=document.createElement('div');
+    row.className='trow';
+    const pm={urgente:'tag-r',oggi:'tag-a',domani:'tag-p'};
+    row.innerHTML=`<div class="cb" onclick="toggleTask(${t.id})"></div><span class="tt">${t.text}</span><span class="tag ${pm[t.pri]||'tag-p'}">${t.pri}</span>`;
+    ht.appendChild(row);
+  });
+  const al=document.getElementById('activity-log');
+  al.innerHTML='';
+  DB.activity.slice(0,5).forEach(a=>{
+    const div=document.createElement('div');
+    div.className='act-row';
+    div.innerHTML=`<div class="act-dot"></div><div style="flex:1"><div class="act-text">${a.text}</div><div class="act-time">${a.time}</div></div>`;
+    al.appendChild(div);
+  });
+  const pomo=parseInt(DB.settings.pomo)||25;
+  if(!timerRunning){timerSec=pomo*60;document.getElementById('ftimer').textContent=String(pomo).padStart(2,'0')+':00';}
+}
+
+function renderTasks(){
+  const tl=document.getElementById('task-list');
+  tl.innerHTML='';
+  if(DB.tasks.length===0){tl.innerHTML='<div style="font-size:13px;color:var(--text3);text-align:center;padding:20px">Nessun task. Aggiungine uno! 🎯</div>';return;}
+  DB.tasks.forEach(t=>{
+    const d=document.createElement('div');
+    d.className='task-item';
+    const pm={urgente:'tag-r',oggi:'tag-a',domani:'tag-p'};
+    d.innerHTML=`<div class="cb${t.done?' done':''}" onclick="toggleTask(${t.id})">${t.done?'✓':''}</div><span class="tt${t.done?' done':''}" style="flex:1">${t.text}</span><span class="tag ${pm[t.pri]||'tag-p'}">${t.pri}</span><button class="task-del" onclick="deleteTask(${t.id})" title="Elimina">×</button>`;
+    tl.appendChild(d);
+  });
+}
+
+function renderStats(){
+  const total=DB.tasks.length;
+  const done=DB.tasks.filter(t=>t.done).length;
+  const focH=(Math.round(DB.totalFocusMin/60*10)/10);
+  document.getElementById('s-total').textContent=total;
+  document.getElementById('s-done').textContent=done;
+  document.getElementById('s-focus').textContent=focH+'h';
+  const urgente=DB.tasks.filter(t=>t.pri==='urgente').length;
+  const oggi=DB.tasks.filter(t=>t.pri==='oggi').length;
+  const domani=DB.tasks.filter(t=>t.pri==='domani').length;
+  document.getElementById('leg-pri').innerHTML=`
+    <span style="display:flex;align-items:center;gap:5px"><span style="width:10px;height:10px;border-radius:2px;background:#E24B4A;display:inline-block"></span>Urgente ${urgente}</span>
+    <span style="display:flex;align-items:center;gap:5px"><span style="width:10px;height:10px;border-radius:2px;background:#BA7517;display:inline-block"></span>Oggi ${oggi}</span>
+    <span style="display:flex;align-items:center;gap:5px"><span style="width:10px;height:10px;border-radius:2px;background:#534AB7;display:inline-block"></span>Domani ${domani}</span>`;
+  if(chartPri){chartPri.destroy();chartPri=null;}
+  chartPri=new Chart(document.getElementById('chart-pri'),{
+    type:'doughnut',
+    data:{labels:['Urgente','Oggi','Domani'],datasets:[{data:[urgente,oggi,domani],backgroundColor:['#E24B4A','#BA7517','#534AB7'],borderWidth:0,hoverOffset:4}]},
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},cutout:'65%'}
+  });
+  if(chartFocus){chartFocus.destroy();chartFocus=null;}
+  chartFocus=new Chart(document.getElementById('chart-focus'),{
+    type:'bar',
+    data:{labels:DB.focus.map(f=>f.day),datasets:[{label:'Minuti',data:DB.focus.map(f=>f.min),backgroundColor:'#EEEDFE',borderColor:'#534AB7',borderWidth:1.5,borderRadius:5}]},
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{y:{beginAtZero:true,ticks:{font:{size:10},color:'#999'},grid:{color:'rgba(128,128,128,0.1)'}},x:{ticks:{font:{size:10},color:'#999'},grid:{display:false}}}}
+  });
+  if(chartWeek){chartWeek.destroy();chartWeek=null;}
+  chartWeek=new Chart(document.getElementById('chart-week'),{
+    type:'line',
+    data:{labels:['Lun','Mar','Mer','Gio','Ven','Sab','Dom'],datasets:[{label:'Task',data:DB.weekDone,borderColor:'#1D9E75',backgroundColor:'rgba(29,158,117,0.1)',borderWidth:2,pointBackgroundColor:'#1D9E75',pointRadius:4,tension:0.4,fill:true}]},
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{y:{beginAtZero:true,ticks:{stepSize:1,font:{size:10},color:'#999'},grid:{color:'rgba(128,128,128,0.1)'}},x:{ticks:{font:{size:10},color:'#999'},grid:{display:false}}}}
+  });
+}
+
+function renderSettings(){
+  const sel=document.getElementById('pomo-dur');
+  if(sel)sel.value=String(DB.settings.pomo||25);
+  const nm=document.getElementById('set-name');
+  if(nm)nm.value=DB.settings.name||'';
+  const nd=document.getElementById('set-name-display');
+  if(nd)nd.textContent=(DB.settings.name||'Utente')+' Nobumanager';
+  const av=document.getElementById('set-avatar-big');
+  if(av)av.textContent=(DB.settings.name||'U').charAt(0).toUpperCase();
+}
+
+function toggleTask(id){
+  const t=DB.tasks.find(x=>x.id===id);
+  if(!t)return;
+  t.done=!t.done;
+  if(t.done){
+    DB.activity.unshift({text:`Task "${t.text}" completata`,time:'ora'});
+    if(DB.activity.length>10)DB.activity.pop();
+    const today=new Date().getDay();
+    const map=[6,0,1,2,3,4,5];
+    DB.weekDone[map[today]]=(DB.weekDone[map[today]]||0)+1;
+  }
+  save(DB);renderHome();renderTasks();
+}
+
+function deleteTask(id){
+  DB.tasks=DB.tasks.filter(x=>x.id!==id);
+  save(DB);renderHome();renderTasks();
+}
+
+function addTask(){
+  const inp=document.getElementById('new-task-in');
+  const pri=document.getElementById('new-task-pri');
+  const text=inp.value.trim();
+  if(!text)return;
+  DB.tasks.push({id:DB.nextId++,text,done:false,pri:pri.value,created:Date.now()});
+  DB.activity.unshift({text:`Nuovo task: "${text}"`,time:'ora'});
+  if(DB.activity.length>10)DB.activity.pop();
+  inp.value='';save(DB);renderHome();renderTasks();
+}
+
+function quickAdd(){
+  const inp=document.getElementById('quick-task');
+  const text=inp.value.trim();
+  if(!text)return;
+  DB.tasks.push({id:DB.nextId++,text,done:false,pri:'oggi',created:Date.now()});
+  DB.activity.unshift({text:`Task rapido: "${text}"`,time:'ora'});
+  if(DB.activity.length>10)DB.activity.pop();
+  inp.value='';save(DB);renderHome();renderTasks();
+}
+
+function saveSetting(k,v){
+  DB.settings[k]=k==='pomo'?parseInt(v):v;
+  if(k==='pomo'&&!timerRunning){
+    timerSec=parseInt(v)*60;
+    const m=parseInt(v);
+    document.getElementById('ftimer').textContent=String(m).padStart(2,'0')+':00';
+  }
+  save(DB);renderHome();renderSettings();
+}
+
+function clearData(){
+  if(!confirm('Vuoi davvero cancellare tutti i dati di Nobumanager?'))return;
+  DB=defaultData();save(DB);renderAll();
+}
+
+function toggleTimer(){
+  const btn=document.getElementById('fbtn-start');
+  if(!timerRunning){
+    timerRunning=true;btn.textContent='Pausa';
+    timerInterval=setInterval(()=>{
+      timerSec=Math.max(0,timerSec-1);
+      const m=Math.floor(timerSec/60);const s=timerSec%60;
+      document.getElementById('ftimer').textContent=String(m).padStart(2,'0')+':'+String(s).padStart(2,'0');
+      if(timerSec===0){
+        clearInterval(timerInterval);timerRunning=false;btn.textContent='Avvia';
+        const pomo=parseInt(DB.settings.pomo)||25;
+        DB.totalFocusMin+=pomo;
+        const today=new Date().getDay();const map=[6,0,1,2,3,4,5];
+        DB.focus[map[today]].min+=pomo;
+        DB.activity.unshift({text:`Sessione focus ${pomo} min completata! 🎉`,time:'ora'});
+        if(DB.activity.length>10)DB.activity.pop();
+        save(DB);renderHome();
+        if(document.getElementById('p-stats').classList.contains('vis'))renderStats();
+        alert('Sessione focus completata! Prenditi una pausa 🎉');
+      }
+    },1000);
+  } else {
+    timerRunning=false;clearInterval(timerInterval);btn.textContent='Avvia';
+  }
+}
+
+function resetTimer(){
+  clearInterval(timerInterval);timerRunning=false;
+  const pomo=parseInt(DB.settings.pomo)||25;
+  timerSec=pomo*60;
+  document.getElementById('ftimer').textContent=String(pomo).padStart(2,'0')+':00';
+  document.getElementById('fbtn-start').textContent='Avvia';
+}
+
+function buildContext(){
+  const done=DB.tasks.filter(t=>t.done).length;
+  const pend=DB.tasks.filter(t=>!t.done);
+  const urgent=pend.filter(t=>t.pri==='urgente').map(t=>t.text);
+  const oggi=pend.filter(t=>t.pri==='oggi').map(t=>t.text);
+  const focH=Math.round(DB.totalFocusMin/60*10)/10;
+  return `Sei l'assistente AI integrato di Nobumanager, un'app di produttività personale.
+Dati reali dell'utente ${DB.settings.name||'Utente'}:
+- Task totali: ${DB.tasks.length} (${done} completate, ${pend.length} in sospeso)
+- Task urgenti: ${urgent.join(', ')||'nessuna'}
+- Task di oggi: ${oggi.join(', ')||'nessuna'}
+- Ore focus questa settimana: ${focH}h (${DB.totalFocusMin} minuti totali)
+- Attività recente: ${DB.activity.slice(0,3).map(a=>a.text).join('; ')}
+Rispondi sempre in italiano, in modo conciso, pratico e personalizzato. Usa emoji con parsimonia.`;
+}
+
+async function callAI(userMsg){
+  const msgs=document.getElementById('ai-msgs');
+  const uDiv=document.createElement('div');
+  uDiv.className='msg u';
+  uDiv.innerHTML=`<div class="bubble">${userMsg.replace(/</g,'&lt;')}</div><div class="mtime">${getTime()}</div>`;
+  msgs.appendChild(uDiv);
+  const typing=document.createElement('div');
+  typing.className='msg a';
+  typing.innerHTML='<div class="typing"><span></span><span></span><span></span></div>';
+  msgs.appendChild(typing);
+  msgs.scrollTop=msgs.scrollHeight;
+  isLoading=true;
+  const btn=document.getElementById('ai-send-btn');
+  if(btn)btn.disabled=true;
+  try{
+    const r=await fetch('https://api.anthropic.com/v1/messages',{
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({
+        model:'claude-sonnet-4-20250514',
+        max_tokens:1000,
+        system:buildContext(),
+        messages:[{role:'user',content:userMsg}]
+      })
+    });
+    const data=await r.json();
+    const text=(data.content?.map(c=>c.text||'').join(''))||'Errore nella risposta.';
+    typing.remove();
+    const aDiv=document.createElement('div');
+    aDiv.className='msg a';
+    aDiv.innerHTML=`<div class="bubble">${text.replace(/\n/g,'<br>').replace(/</g,'&lt;').replace(/&lt;br&gt;/g,'<br>')}</div><div class="mtime">${getTime()}</div>`;
+    msgs.appendChild(aDiv);
+  }catch(e){
+    typing.remove();
+    const aDiv=document.createElement('div');
+    aDiv.className='msg a';
+    aDiv.innerHTML=`<div class="bubble">Errore di connessione. Verifica la connessione internet e riprova.</div><div class="mtime">${getTime()}</div>`;
+    msgs.appendChild(aDiv);
+  }
+  isLoading=false;
+  if(btn)btn.disabled=false;
+  msgs.scrollTop=msgs.scrollHeight;
+}
+
+function sendAI(){
+  if(isLoading)return;
+  const inp=document.getElementById('ai-in');
+  const text=inp.value.trim();
+  if(!text)return;
+  inp.value='';callAI(text);
+}
+
+function askCtx(t){
+  document.querySelectorAll('.nb[data-p]').forEach(b=>{if(b.dataset.p==='ai')b.click();});
+  setTimeout(()=>callAI(t),80);
+}
+
+document.querySelectorAll('.nb[data-p]').forEach(btn=>{
+  btn.addEventListener('click',()=>{
+    const p=btn.dataset.p;
+    document.querySelectorAll('.panel').forEach(x=>x.classList.remove('vis'));
+    document.querySelectorAll('.nb[data-p]').forEach(x=>x.classList.remove('active'));
+    const target=document.getElementById('p-'+p);
+    if(target)target.classList.add('vis');
+    btn.classList.add('active');
+    if(p==='stats')setTimeout(renderStats,60);
+    if(p==='settings')renderSettings();
+    if(p==='tasks')renderTasks();
+  });
+});
+
+function renderAll(){renderHome();renderTasks();renderSettings();}
+renderAll();
+</script>
+</body>
+</html>
