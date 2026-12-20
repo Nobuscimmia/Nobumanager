@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Nobumanager</title>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<script src="libs/chart.umd.js"></script>
 <style>
 *{box-sizing:border-box;margin:0;padding:0;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif}
 :root{
@@ -70,6 +70,7 @@ html,body{height:100%;overflow:hidden;background:var(--bg3)}
 
 /* HOME */
 .home-grid{display:grid;grid-template-columns:1fr 220px;grid-template-rows:auto 1fr auto;gap:10px;padding:14px;height:100%;overflow:hidden}
+.greet{grid-column:1/-1}
 .greet h2{font-size:18px;font-weight:600;color:var(--text)}
 .greet p{font-size:12px;color:var(--text2);margin-top:3px}
 .lcol{display:flex;flex-direction:column;gap:9px;overflow:hidden;min-height:0}
@@ -173,7 +174,7 @@ html,body{height:100%;overflow:hidden;background:var(--bg3)}
   </div>
   <div class="topbar-right">
     <span class="save-status" id="save-status"></span>
-    <div class="user-chip"><div class="avatar-sm" id="top-avatar">M</div><span id="top-name">Marco</span></div>
+    <div class="user-chip"><div class="avatar-sm" id="top-avatar">U</div><span id="top-name">Utente</span></div>
   </div>
 </div>
 
@@ -197,9 +198,9 @@ html,body{height:100%;overflow:hidden;background:var(--bg3)}
     </div>
     <div class="lcol">
       <div class="card">
-        <div class="ch">Questa settimana</div>
+        <div class="ch">Riepilogo</div>
         <div class="met-grid">
-          <div class="met"><div class="mv" id="m-done">0</div><div class="ml">Completate</div><div class="md up-c" id="m-done-d">↑ questa sett.</div></div>
+          <div class="met"><div class="mv" id="m-done">0</div><div class="ml">Completate</div><div class="md up-c" id="m-done-d">↑ in totale</div></div>
           <div class="met"><div class="mv" id="m-focus">0h</div><div class="ml">Focus totale</div><div class="md up-c" id="m-focus-d">↑ sessioni</div></div>
           <div class="met"><div class="mv" id="m-pend">0</div><div class="ml">In sospeso</div><div class="md dn-c" id="m-pend-d">da fare</div></div>
         </div>
@@ -304,10 +305,10 @@ html,body{height:100%;overflow:hidden;background:var(--bg3)}
   <div class="settings-wrap">
     <div class="ch" style="font-size:12px;color:var(--text2)">Profilo</div>
     <div class="card" style="display:flex;gap:14px;align-items:center">
-      <div style="width:48px;height:48px;border-radius:50%;background:var(--purple-light);display:flex;align-items:center;justify-content:center;font-size:18px;font-weight:700;color:var(--purple)" id="set-avatar-big">M</div>
+      <div style="width:48px;height:48px;border-radius:50%;background:var(--purple-light);display:flex;align-items:center;justify-content:center;font-size:18px;font-weight:700;color:var(--purple)" id="set-avatar-big">U</div>
       <div>
-        <div style="font-size:14px;font-weight:600;color:var(--text)" id="set-name-display">Marco Rossi</div>
-        <div style="font-size:11px;color:var(--text3)">Nobumanager Pro · Dati locali sincronizzati</div>
+        <div style="font-size:14px;font-weight:600;color:var(--text)" id="set-name-display">Utente</div>
+        <div style="font-size:11px;color:var(--text3)">Nobumanager · Dati salvati solo su questo PC</div>
       </div>
     </div>
     <div class="ch" style="font-size:12px;color:var(--text2)">Preferenze</div>
@@ -326,6 +327,13 @@ html,body{height:100%;overflow:hidden;background:var(--bg3)}
         </select>
       </div>
     </div>
+    <div class="ch" style="font-size:12px;color:var(--text2)">Assistente AI</div>
+    <div class="card">
+      <div class="set-row">
+        <div><div class="set-label">API Key Anthropic</div><div class="set-sub">Serve solo per l'assistente. Si crea su platform.claude.com e resta su questo PC</div></div>
+        <input type="password" id="api-key" placeholder="sk-ant-..." autocomplete="off" style="width:230px" onchange="saveApiKey(this.value)"/>
+      </div>
+    </div>
     <div class="ch" style="font-size:12px;color:var(--text2)">Dati</div>
     <div class="card">
       <div class="set-row">
@@ -333,7 +341,7 @@ html,body{height:100%;overflow:hidden;background:var(--bg3)}
         <button class="danger-btn" onclick="clearData()">🗑 Cancella</button>
       </div>
     </div>
-    <div style="font-size:11px;color:var(--text3);text-align:center;padding-top:8px">Nobumanager v1.0.0 · Powered by Claude AI</div>
+    <div style="font-size:11px;color:var(--text3);text-align:center;padding-top:8px">Nobumanager v1.0.1 · Powered by Claude AI</div>
   </div>
 </div>
 
@@ -342,8 +350,10 @@ html,body{height:100%;overflow:hidden;background:var(--bg3)}
 
 <script>
 const KEY='nobumanager_v1';
+const KEY_API='nobumanager_apikey';
 let isLoading=false;
 let timerRunning=false;
+let timerPaused=false;
 let timerSec=25*60;
 let timerInterval=null;
 let chartPri=null,chartFocus=null,chartWeek=null;
@@ -357,30 +367,28 @@ function setSS(t){const el=document.getElementById('save-status');if(el)el.textC
 
 function defaultData(){
   return{
-    tasks:[
-      {id:1,text:'Revisione mockup UI',done:true,pri:'oggi',created:Date.now()-86400000},
-      {id:2,text:'Presentazione cliente Q2',done:false,pri:'urgente',created:Date.now()},
-      {id:3,text:'Analisi dati campagna',done:false,pri:'oggi',created:Date.now()},
-      {id:4,text:'Sync team sviluppo',done:false,pri:'oggi',created:Date.now()},
-      {id:5,text:'Aggiornare documentazione API',done:false,pri:'domani',created:Date.now()},
-    ],
-    focus:[
-      {day:'Lun',min:45},{day:'Mar',min:90},{day:'Mer',min:30},
-      {day:'Gio',min:120},{day:'Ven',min:60},{day:'Sab',min:0},{day:'Dom',min:15}
-    ],
-    weekDone:[2,3,1,4,2,0,0],
-    totalFocusMin:360,
-    activity:[
-      {text:'Task "Revisione mockup UI" completata',time:'2 ore fa'},
-      {text:'Sessione focus 45 min',time:'3 ore fa'},
-      {text:'App avviata',time:'oggi'},
-    ],
-    settings:{pomo:25,name:'Marco'},
-    nextId:6
+    tasks:[],
+    focus:['Lun','Mar','Mer','Gio','Ven','Sab','Dom'].map(day=>({day,min:0})),
+    weekDone:[0,0,0,0,0,0,0],
+    totalFocusMin:0,
+    activity:[{text:'Benvenuto! Scrivi il tuo primo task qui sotto',time:'oggi'}],
+    settings:{pomo:25,name:''},
+    nextId:1
   };
 }
 
 let DB=load()||defaultData();
+
+function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
+function saveApiKey(v){localStorage.setItem(KEY_API,v.trim());setSS('● Salvato');setTimeout(()=>setSS(''),2000)}
+
+// I grafici sono settimanali: il lunedì si riparte da zero
+function checkWeek(){
+  const d=new Date();d.setDate(d.getDate()-(d.getDay()+6)%7);
+  const w=d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate();
+  if(DB.week!==w){DB.focus.forEach(f=>f.min=0);DB.weekDone=[0,0,0,0,0,0,0];DB.week=w;localStorage.setItem(KEY,JSON.stringify(DB));}
+}
+checkWeek();
 
 function getTime(){const n=new Date();return n.getHours().toString().padStart(2,'0')+':'+n.getMinutes().toString().padStart(2,'0')}
 
@@ -392,11 +400,11 @@ function renderHome(){
   document.getElementById('m-focus').textContent=focH+'h';
   document.getElementById('m-pend').textContent=pend;
   const h=new Date().getHours();
-  const nm=DB.settings.name||'Marco';
+  const nm=DB.settings.name||'Utente';
   const grs=h<5?'Buonanotte':h<12?'Buongiorno':h<18?'Buon pomeriggio':'Buona sera';
   const emo=h<5?'🌙':h<12?'☀️':h<18?'⚡':'🌙';
   document.getElementById('home-greet').textContent=grs+' '+emo+', '+nm;
-  document.getElementById('home-sub').textContent=pend+' task da completare · '+done+' completate questa settimana';
+  document.getElementById('home-sub').textContent=pend+' task da completare · '+done+' completate';
   const topN=document.getElementById('top-name');
   const topA=document.getElementById('top-avatar');
   if(topN)topN.textContent=nm;
@@ -404,12 +412,12 @@ function renderHome(){
   const ht=document.getElementById('home-tasks');
   ht.innerHTML='';
   const urgent=DB.tasks.filter(t=>!t.done&&(t.pri==='urgente'||t.pri==='oggi')).slice(0,5);
-  if(urgent.length===0){ht.innerHTML='<div style="font-size:12px;color:var(--text3);padding:8px 0">Nessun task urgente 🎉</div>';return;}
+  if(urgent.length===0){ht.innerHTML='<div style="font-size:12px;color:var(--text3);padding:8px 0">Nessun task urgente 🎉</div>';}
   urgent.forEach(t=>{
     const row=document.createElement('div');
     row.className='trow';
     const pm={urgente:'tag-r',oggi:'tag-a',domani:'tag-p'};
-    row.innerHTML=`<div class="cb" onclick="toggleTask(${t.id})"></div><span class="tt">${t.text}</span><span class="tag ${pm[t.pri]||'tag-p'}">${t.pri}</span>`;
+    row.innerHTML=`<div class="cb" onclick="toggleTask(${t.id})"></div><span class="tt">${esc(t.text)}</span><span class="tag ${pm[t.pri]||'tag-p'}">${t.pri}</span>`;
     ht.appendChild(row);
   });
   const al=document.getElementById('activity-log');
@@ -417,11 +425,11 @@ function renderHome(){
   DB.activity.slice(0,5).forEach(a=>{
     const div=document.createElement('div');
     div.className='act-row';
-    div.innerHTML=`<div class="act-dot"></div><div style="flex:1"><div class="act-text">${a.text}</div><div class="act-time">${a.time}</div></div>`;
+    div.innerHTML=`<div class="act-dot"></div><div style="flex:1"><div class="act-text">${esc(a.text)}</div><div class="act-time">${a.time}</div></div>`;
     al.appendChild(div);
   });
   const pomo=parseInt(DB.settings.pomo)||25;
-  if(!timerRunning){timerSec=pomo*60;document.getElementById('ftimer').textContent=String(pomo).padStart(2,'0')+':00';}
+  if(!timerRunning&&!timerPaused){timerSec=pomo*60;document.getElementById('ftimer').textContent=String(pomo).padStart(2,'0')+':00';}
 }
 
 function renderTasks(){
@@ -432,12 +440,13 @@ function renderTasks(){
     const d=document.createElement('div');
     d.className='task-item';
     const pm={urgente:'tag-r',oggi:'tag-a',domani:'tag-p'};
-    d.innerHTML=`<div class="cb${t.done?' done':''}" onclick="toggleTask(${t.id})">${t.done?'✓':''}</div><span class="tt${t.done?' done':''}" style="flex:1">${t.text}</span><span class="tag ${pm[t.pri]||'tag-p'}">${t.pri}</span><button class="task-del" onclick="deleteTask(${t.id})" title="Elimina">×</button>`;
+    d.innerHTML=`<div class="cb${t.done?' done':''}" onclick="toggleTask(${t.id})">${t.done?'✓':''}</div><span class="tt${t.done?' done':''}" style="flex:1">${esc(t.text)}</span><span class="tag ${pm[t.pri]||'tag-p'}">${t.pri}</span><button class="task-del" onclick="deleteTask(${t.id})" title="Elimina">×</button>`;
     tl.appendChild(d);
   });
 }
 
 function renderStats(){
+  checkWeek();
   const total=DB.tasks.length;
   const done=DB.tasks.filter(t=>t.done).length;
   const focH=(Math.round(DB.totalFocusMin/60*10)/10);
@@ -476,8 +485,10 @@ function renderSettings(){
   if(sel)sel.value=String(DB.settings.pomo||25);
   const nm=document.getElementById('set-name');
   if(nm)nm.value=DB.settings.name||'';
+  const ak=document.getElementById('api-key');
+  if(ak)ak.value=localStorage.getItem(KEY_API)||'';
   const nd=document.getElementById('set-name-display');
-  if(nd)nd.textContent=(DB.settings.name||'Utente')+' Nobumanager';
+  if(nd)nd.textContent=DB.settings.name||'Utente';
   const av=document.getElementById('set-avatar-big');
   if(av)av.textContent=(DB.settings.name||'U').charAt(0).toUpperCase();
 }
@@ -485,6 +496,7 @@ function renderSettings(){
 function toggleTask(id){
   const t=DB.tasks.find(x=>x.id===id);
   if(!t)return;
+  checkWeek();
   t.done=!t.done;
   if(t.done){
     DB.activity.unshift({text:`Task "${t.text}" completata`,time:'ora'});
@@ -525,6 +537,7 @@ function quickAdd(){
 function saveSetting(k,v){
   DB.settings[k]=k==='pomo'?parseInt(v):v;
   if(k==='pomo'&&!timerRunning){
+    timerPaused=false;
     timerSec=parseInt(v)*60;
     const m=parseInt(v);
     document.getElementById('ftimer').textContent=String(m).padStart(2,'0')+':00';
@@ -534,13 +547,14 @@ function saveSetting(k,v){
 
 function clearData(){
   if(!confirm('Vuoi davvero cancellare tutti i dati di Nobumanager?'))return;
-  DB=defaultData();save(DB);renderAll();
+  localStorage.removeItem(KEY_API);
+  DB=defaultData();checkWeek();save(DB);renderAll();
 }
 
 function toggleTimer(){
   const btn=document.getElementById('fbtn-start');
   if(!timerRunning){
-    timerRunning=true;btn.textContent='Pausa';
+    timerRunning=true;timerPaused=false;btn.textContent='Pausa';
     timerInterval=setInterval(()=>{
       timerSec=Math.max(0,timerSec-1);
       const m=Math.floor(timerSec/60);const s=timerSec%60;
@@ -548,6 +562,7 @@ function toggleTimer(){
       if(timerSec===0){
         clearInterval(timerInterval);timerRunning=false;btn.textContent='Avvia';
         const pomo=parseInt(DB.settings.pomo)||25;
+        checkWeek();
         DB.totalFocusMin+=pomo;
         const today=new Date().getDay();const map=[6,0,1,2,3,4,5];
         DB.focus[map[today]].min+=pomo;
@@ -559,12 +574,12 @@ function toggleTimer(){
       }
     },1000);
   } else {
-    timerRunning=false;clearInterval(timerInterval);btn.textContent='Avvia';
+    timerRunning=false;timerPaused=true;clearInterval(timerInterval);btn.textContent='Avvia';
   }
 }
 
 function resetTimer(){
-  clearInterval(timerInterval);timerRunning=false;
+  clearInterval(timerInterval);timerRunning=false;timerPaused=false;
   const pomo=parseInt(DB.settings.pomo)||25;
   timerSec=pomo*60;
   document.getElementById('ftimer').textContent=String(pomo).padStart(2,'0')+':00';
@@ -582,13 +597,14 @@ Dati reali dell'utente ${DB.settings.name||'Utente'}:
 - Task totali: ${DB.tasks.length} (${done} completate, ${pend.length} in sospeso)
 - Task urgenti: ${urgent.join(', ')||'nessuna'}
 - Task di oggi: ${oggi.join(', ')||'nessuna'}
-- Ore focus questa settimana: ${focH}h (${DB.totalFocusMin} minuti totali)
+- Ore focus in totale: ${focH}h (${DB.totalFocusMin} minuti totali)
 - Attività recente: ${DB.activity.slice(0,3).map(a=>a.text).join('; ')}
 Rispondi sempre in italiano, in modo conciso, pratico e personalizzato. Usa emoji con parsimonia.`;
 }
 
 async function callAI(userMsg){
   const msgs=document.getElementById('ai-msgs');
+  const apiKey=localStorage.getItem(KEY_API)||'';
   const uDiv=document.createElement('div');
   uDiv.className='msg u';
   uDiv.innerHTML=`<div class="bubble">${userMsg.replace(/</g,'&lt;')}</div><div class="mtime">${getTime()}</div>`;
@@ -602,28 +618,32 @@ async function callAI(userMsg){
   const btn=document.getElementById('ai-send-btn');
   if(btn)btn.disabled=true;
   try{
+    if(!apiKey)throw new Error('Manca la API Key: inseriscila in Impostazioni ⚙ → Assistente AI.');
     const r=await fetch('https://api.anthropic.com/v1/messages',{
       method:'POST',
-      headers:{'Content-Type':'application/json'},
+      headers:{'Content-Type':'application/json','x-api-key':apiKey,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},
       body:JSON.stringify({
-        model:'claude-sonnet-4-20250514',
-        max_tokens:1000,
+        model:'claude-sonnet-5-5',
+        max_tokens:2000,
+        thinking:{type:'between_tools'},
         system:buildContext(),
         messages:[{role:'user',content:userMsg}]
       })
     });
     const data=await r.json();
+    if(!r.ok)throw new Error(r.status===401?'API Key non valida: controllala in Impostazioni ⚙.':'Errore API '+r.status+': '+(data.error?.message||''));
     const text=(data.content?.map(c=>c.text||'').join(''))||'Errore nella risposta.';
     typing.remove();
     const aDiv=document.createElement('div');
     aDiv.className='msg a';
-    aDiv.innerHTML=`<div class="bubble">${text.replace(/\n/g,'<br>').replace(/</g,'&lt;').replace(/&lt;br&gt;/g,'<br>')}</div><div class="mtime">${getTime()}</div>`;
+    aDiv.innerHTML=`<div class="bubble">${esc(text).replace(/\n/g,'<br>')}</div><div class="mtime">${getTime()}</div>`;
     msgs.appendChild(aDiv);
   }catch(e){
+    console.error(e);
     typing.remove();
     const aDiv=document.createElement('div');
     aDiv.className='msg a';
-    aDiv.innerHTML=`<div class="bubble">Errore di connessione. Verifica la connessione internet e riprova.</div><div class="mtime">${getTime()}</div>`;
+    aDiv.innerHTML=`<div class="bubble">${esc(e instanceof TypeError?'Errore di connessione. Verifica la connessione internet e riprova.':e.message)}</div><div class="mtime">${getTime()}</div>`;
     msgs.appendChild(aDiv);
   }
   isLoading=false;
